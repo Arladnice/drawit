@@ -49,6 +49,8 @@ import {
   MaximizeIcon,
 } from '@/components/icons';
 import { PresetModal } from '@/components/PresetModal';
+import { MermaidModal } from '@/components/MermaidModal';
+import { exportToMermaid } from '@/lib/mermaid';
 import { THEME_COLOR_MAP, THEME_TEXT_COLOR_MAP } from '@/lib/constants';
 
 export function Toolbar() {
@@ -69,6 +71,8 @@ export function Toolbar() {
   const zoom = useFlowStore((s) => s.transform[2]);
   
   const [presetModalOpen, setPresetModalOpen] = useState(false);
+  const [mermaidModalOpen, setMermaidModalOpen] = useState(false);
+  const [mermaidTab, setMermaidTab] = useState<'import' | 'export'>('import');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   React.useEffect(() => {
@@ -181,6 +185,15 @@ export function Toolbar() {
     toast.success('JSON экспортирован');
   }, [nodes, edges]);
 
+  const handleExportMermaid = useCallback(() => {
+    const code = exportToMermaid(nodes, edges);
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    downloadFile(url, 'diagram.mmd');
+    URL.revokeObjectURL(url);
+    toast.success('Mermaid (.mmd) экспортирован');
+  }, [nodes, edges]);
+
   const handleImportJSON = useCallback(() => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -273,6 +286,10 @@ export function Toolbar() {
               <FileIcon className="mr-2" />
               JSON
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleExportMermaid}>
+              <FileIcon className="mr-2" />
+              Mermaid (.mmd)
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -282,6 +299,17 @@ export function Toolbar() {
           label="Импорт"
           tooltip="Загрузить JSON"
           onClick={handleImportJSON}
+        />
+
+        <ToolbarButton
+          icon={<LayersIcon />}
+          label="Mermaid"
+          tooltip="Генерация из текста и импорт/экспорт Mermaid"
+          onClick={() => {
+            setMermaidTab('import');
+            setMermaidModalOpen(true);
+          }}
+          data-testid="mermaid-open-button"
         />
 
         <Separator orientation="vertical" className="h-6" />
@@ -402,6 +430,11 @@ export function Toolbar() {
         />
       </div>
       <PresetModal open={presetModalOpen} onOpenChange={setPresetModalOpen} />
+      <MermaidModal
+        open={mermaidModalOpen}
+        onOpenChange={setMermaidModalOpen}
+        initialTab={mermaidTab}
+      />
     </TooltipProvider>
   );
 }
